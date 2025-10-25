@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - WaifuBot Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-navy: #1a1a2e;
+            --primary-purple: #6b46c1;
+            --secondary-blue: #3b82f6;
+            --secondary-cyan: #06b6d4;
+            --accent-pink: #ec4899;
+            --accent-orange: #f97316;
+            --admin-orange: #f97316;
+            --admin-red: #ef4444;
+            --neutral-charcoal: #374151;
+            --neutral-light: #f3f4f6;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-navy) 0%, #2d1b69 100%);
+            min-height: 100vh;
+        }
+        
+        .orbitron { font-family: 'Orbitron', monospace; }
+        .jetbrains { font-family: 'JetBrains Mono', monospace; }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .sidebar {
+            background: rgba(26, 26, 46, 0.9);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-item {
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            background: rgba(249, 115, 22, 0.1);
+            border-left-color: var(--admin-orange);
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(239, 68, 68, 0.1));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .stats-card:hover {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(239, 68, 68, 0.2));
+            transform: translateY(-2px);
+        }
+        
+        .btn-admin {
+            background: linear-gradient(45deg, var(--admin-orange), var(--admin-red));
+            transition: all 0.3s ease;
+        }
+        
+        .btn-admin:hover {
+            background: linear-gradient(45deg, var(--admin-red), var(--admin-orange));
+            transform: translateY(-1px);
+        }
+        
+        .btn-approve {
+            background: linear-gradient(45deg, #10b981, #059669);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-approve:hover {
+            background: linear-gradient(45deg, #059669, #10b981);
+            transform: translateY(-1px);
+        }
+        
+        .btn-reject {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-reject:hover {
+            background: linear-gradient(45deg, #dc2626, #ef4444);
+            transform: translateY(-1px);
+        }
+        
+        .table-row:hover {
+            background: rgba(249, 115, 22, 0.05);
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(5px);
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .form-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--admin-orange);
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
+            outline: none;
+        }
+        
+        .character-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+        
+        .character-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .character-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(249, 115, 22, 0.3);
+            border-color: var(--admin-orange);
+        }
+        
+        .character-card.pending {
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .character-card.approved {
+            border-left: 4px solid #10b981;
+        }
+        
+        .character-card.rejected {
+            border-left: 4px solid #ef4444;
+        }
+        
+        .search-highlight {
+            background: rgba(249, 115, 22, 0.3);
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        
+        .pending-badge {
+            background: linear-gradient(45deg, #f59e0b, #d97706);
+        }
+        
+        .approved-badge {
+            background: linear-gradient(45deg, #10b981, #059669);
+        }
+        
+        .rejected-badge {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Header -->
+    <nav class="fixed top-0 w-full z-40 glass-effect">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-orange-500 to-red-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">🛡️</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-white orbitron">Admin Dashboard</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-300">Welcome, Admin</span>
+                    <div class="w-8 h-8 bg-gradient-to-r from-orange-500 to-red-500 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">A</span>
+                    </div>
+                    <button id="logout-btn" class="px-4 py-2 text-red-400 hover:text-red-300 transition-colors">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="flex pt-16 min-h-screen">
+        <!-- Sidebar -->
+        <div class="sidebar w-64 fixed left-0 top-16 bottom-0 z-30 overflow-y-auto">
+            <div class="p-4">
+                <nav class="space-y-2">
+                    <a href="#" class="nav-item active flex items-center px-4 py-3 text-white rounded-lg" data-section="dashboard">
+                        <span class="mr-3">📊</span>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 hover:text-white rounded-lg" data-section="users">
+                        <span class="mr-3">👥</span>
+                        <span>User Management</span>
+                    </a>
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 hover:text-white rounded-lg" data-section="characters">
+                        <span class="mr-3">🎭</span>
+                        <span>Character Approval</span>
+                    </a>
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 hover:text-white rounded-lg" data-section="database">
+                        <span class="mr-3">🗄️</span>
+                        <span>Database Query</span>
+                    </a>
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 hover:text-white rounded-lg" data-section="monitoring">
+                        <span class="mr-3">📈</span>
+                        <span>Monitoring</span>
+                    </a>
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 hover:text-white rounded-lg" data-section="logs">
+                        <span class="mr-3">📝</span>
+                        <span>Activity Logs</span>
+                    </a>
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 hover:text-white rounded-lg" data-section="settings">
+                        <span class="mr-3">⚙️</span>
+                        <span>Settings</span>
+                    </a>
+                </nav>
+                
+                <!-- Quick Actions -->
+                <div class="mt-8 p-4 glass-effect rounded-xl">
+                    <h3 class="text-white font-semibold mb-3">Quick Actions</h3>
+                    <div class="space-y-2">
+                        <button id="approve-all-btn" class="w-full px-3 py-2 bg-green-500 hover:bg-green-600 rounded text-white text-sm transition-colors">
+                            Approve All Pending
+                        </button>
+                        <button id="backup-db-btn" class="w-full px-3 py-2 bg-blue-500 hover:bg-blue-600 rounded text-white text-sm transition-colors">
+                            Backup Database
+                        </button>
+                        <button id="clear-cache-btn" class="w-full px-3 py-2 bg-orange-500 hover:bg-orange-600 rounded text-white text-sm transition-colors">
+                            Clear Cache
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="flex-1 ml-64 p-6">
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="section-content">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-white orbitron mb-2">Admin Dashboard</h2>
+                    <p class="text-gray-300">Monitor and manage WaifuBot operations with MongoDB integration</p>
+                </div>
+                
+                <!-- Database Status -->
+                <div class="glass-effect p-6 rounded-xl mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-semibold text-white">MongoDB Connection Status</h3>
+                        <div id="db-status-indicator" class="flex items-center space-x-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <span class="text-red-400">Disconnected</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-blue-400" id="db-response-time">--</div>
+                            <div class="text-gray-400 text-sm">Response Time</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-green-400" id="db-uptime">--</div>
+                            <div class="text-gray-400 text-sm">Uptime</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-purple-400" id="db-connections">--</div>
+                            <div class="text-gray-400 text-sm">Active Connections</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-orange-400" id="db-size">--</div>
+                            <div class="text-gray-400 text-sm">Database Size</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="stats-card p-6 rounded-xl floating-animation">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="text-3xl">👥</div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-blue-400" id="total-users-count">1,247</div>
+                                <div class="text-gray-400 text-sm">Total Users</div>
+                            </div>
+                        </div>
+                        <div class="text-green-400 text-sm">↗ +12 this week</div>
+                    </div>
+                    
+                    <div class="stats-card p-6 rounded-xl floating-animation" style="animation-delay: 0.2s;">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="text-3xl">🎭</div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-purple-400" id="total-characters-count">8,956</div>
+                                <div class="text-gray-400 text-sm">Total Characters</div>
+                            </div>
+                        </div>
+                        <div class="text-green-400 text-sm">↗ +156 this week</div>
+                    </div>
+                    
+                    <div class="stats-card p-6 rounded-xl floating-animation" style="animation-delay: 0.4s;">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="text-3xl">⏳</div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-orange-400" id="pending-approvals-count">23</div>
+                                <div class="text-gray-400 text-sm">Pending Approvals</div>
+                            </div>
+                        </div>
+                        <div class="text-yellow-400 text-sm">⚠ Requires Review</div>
+                    </div>
+                    
+                    <div class="stats-card p-6 rounded-xl floating-animation" style="animation-delay: 0.6s;">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="text-3xl">⚡</div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-green-400" id="system-uptime">99.8%</div>
+                                <div class="text-gray-400 text-sm">System Uptime</div>
+                            </div>
+                        </div>
+                        <div class="text-green-400 text-sm">✓ System Healthy</div>
+                    </div>
+                </div>
+                
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-effect p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold text-white mb-4">Character Upload Trends</h3>
+                        <div id="upload-trends-chart" style="height: 300px;"></div>
+                    </div>
+                    
+                    <div class="glass-effect p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold text-white mb-4">User Activity</h3>
+                        <div id="user-activity-chart" style="height: 300px;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- User Management Section -->
+            <div id="users-section" class="section-content hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-white orbitron mb-2">User Management</h2>
+                    <p class="text-gray-300">Search and manage user accounts and their character collections</p>
+                </div>
+                
+                <!-- Search Bar -->
+                <div class="glass-effect p-4 rounded-xl mb-6">
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="flex-1">
+                            <input type="text" id="user-search" class="form-input w-full px-4 py-3 rounded-lg" placeholder="Search by User ID, Username, or Email...">
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="search-users-btn" class="btn-admin px-6 py-3 rounded-lg text-white font-medium">
+                                Search
+                            </button>
+                            <button id="clear-users-search" class="glass-effect px-6 py-3 rounded-lg text-white font-medium hover:bg-white hover:bg-opacity-20">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Users Table -->
+                <div class="glass-effect rounded-xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-800 bg-opacity-50">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">User ID</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Username</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Email</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Characters</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Upload Limit</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Last Active</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body" class="divide-y divide-gray-700">
+                                <!-- Users will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Character Approval Section -->
+            <div id="characters-section" class="section-content hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-white orbitron mb-2">Character Approval</h2>
+                    <p class="text-gray-300">Review and manage character uploads from users</p>
+                </div>
+                
+                <!-- Approval Filters -->
+                <div class="glass-effect p-4 rounded-xl mb-6">
+                    <div class="flex flex-col md:flex-row gap-4 items-center">
+                        <div class="flex gap-2">
+                            <button class="filter-btn active px-4 py-2 rounded-lg text-white font-medium bg-orange-500" data-filter="pending">
+                                Pending (23)
+                            </button>
+                            <button class="filter-btn px-4 py-2 rounded-lg text-white font-medium hover:bg-white hover:bg-opacity-20" data-filter="approved">
+                                Approved
+                            </button>
+                            <button class="filter-btn px-4 py-2 rounded-lg text-white font-medium hover:bg-white hover:bg-opacity-20" data-filter="rejected">
+                                Rejected
+                            </button>
+                        </div>
+                        <div class="flex-1">
+                            <input type="text" id="character-approval-search" class="form-input w-full px-4 py-3 rounded-lg" placeholder="Search by character name or user...">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Character Grid -->
+                <div class="glass-effect p-6 rounded-xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-semibold text-white">Character Submissions</h3>
+                        <div class="flex gap-2">
+                            <button id="bulk-approve-btn" class="btn-approve px-4 py-2 rounded-lg text-white font-medium">
+                                Bulk Approve
+                            </button>
+                            <button id="bulk-reject-btn" class="btn-reject px-4 py-2 rounded-lg text-white font-medium">
+                                Bulk Reject
+                            </button>
+                        </div>
+                    </div>
+                    <div class="character-grid" id="character-approval-grid">
+                        <!-- Characters will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Database Query Section -->
+            <div id="database-section" class="section-content hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-white orbitron mb-2">Database Query Interface</h2>
+                    <p class="text-gray-300">Execute MongoDB queries and manage database operations</p>
+                </div>
+                
+                <!-- Query Interface -->
+                <div class="glass-effect p-6 rounded-xl mb-6">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-300 mb-2">MongoDB Query</label>
+                        <textarea id="mongodb-query" class="form-input w-full px-4 py-3 rounded-lg h-32 font-mono" placeholder='db.anime_characters.find({ rarity: "legendary" }).limit(10)'></textarea>
+                    </div>
+                    <div class="flex gap-4">
+                        <button id="execute-query-btn" class="btn-admin px-6 py-3 rounded-lg text-white font-medium">
+                            Execute Query
+                        </button>
+                        <button id="clear-query-btn" class="glass-effect px-6 py-3 rounded-lg text-white font-medium hover:bg-white hover:bg-opacity-20">
+                            Clear
+                        </button>
+                        <button id="save-query-btn" class="glass-effect px-6 py-3 rounded-lg text-white font-medium hover:bg-white hover:bg-opacity-20">
+                            Save Query
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Query Results -->
+                <div class="glass-effect p-6 rounded-xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-semibold text-white">Query Results</h3>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-gray-400 text-sm">Results:</span>
+                            <span id="query-results-count" class="text-orange-400 font-mono">0</span>
+                        </div>
+                    </div>
+                    <div id="query-results" class="bg-gray-900 bg-opacity-50 rounded-lg p-4 h-96 overflow-auto font-mono text-sm">
+                        <div class="text-gray-400">Execute a query to see results...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Monitoring Section -->
+            <div id="monitoring-section" class="section-content hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-white orbitron mb-2">System Monitoring</h2>
+                    <p class="text-gray-300">Real-time system performance and health metrics</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="glass-effect p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold text-white mb-4">Bot Performance</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Response Time</span>
+                                <span class="text-green-400 font-mono">124ms</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Active Sessions</span>
+                                <span class="text-blue-400 font-mono">127</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Commands/min</span>
+                                <span class="text-purple-400 font-mono">456</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Error Rate</span>
+                                <span class="text-orange-400 font-mono">0.02%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-effect p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold text-white mb-4">Database Metrics</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Query Time</span>
+                                <span class="text-green-400 font-mono">45ms</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Cache Hit Rate</span>
+                                <span class="text-blue-400 font-mono">94%</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Index Usage</span>
+                                <span class="text-purple-400 font-mono">87%</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-300">Connection Pool</span>
+                                <span class="text-orange-400 font-mono">23/25</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Performance Chart -->
+                <div class="glass-effect p-6 rounded-xl">
+                    <h3 class="text-xl font-semibold text-white mb-4">Performance Timeline</h3>
+                    <div id="performance-chart" style="height: 400px;"></div>
+                </div>
+            </div>
+            
+            <!-- Activity Logs Section -->
+            <div id="logs-section" class="section-content hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-white orbitron mb-2">Activity Logs</h2>
+                    <p class="text-gray-300">Track system activities and user actions</p>
+                </div>
+                
+                <!-- Log Filters -->
+                <div class="glass-effect p-4 rounded-xl mb-6">
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="flex-1">
+                            <input type="text" id="logs-search" class="form-input w-full px-4 py-3 rounded-lg" placeholder="Search logs...">
+                        </div>
+                        <div class="flex gap-2">
+                            <select id="logs-filter" class="form-input px-4 py-3 rounded-lg">
+                                <option value="">All Activities</option>
+                                <option value="character">Character Operations</option>
+                                <option value="user">User Management</option>
+                                <option value="database">Database Operations</option>
+                                <option value="system">System Events</option>
+                            </select>
+                            <button id="export-logs-btn" class="btn-admin px-6 py-3 rounded-lg text-white font-medium">
+                                Export Logs
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Logs Table -->
+                <div class="glass-effect rounded-xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-800 bg-opacity-50">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Timestamp</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">User</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Action</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Details</th>
+                                    <th class="px-6 py-4 text-left text-gray-300 font-semibold">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body" class="divide-y divide-gray-700">
+                                <!-- Logs will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Settings Section -->
+            <div id="settings-section" class="section-content hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-white orbitron mb-2">Admin Settings</h2>
+                    <p class="text-gray-300">Configure system parameters and approval workflows</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-effect p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold text-white mb-4">Character Upload Settings</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Daily Upload Limit per User</label>
+                                <input type="number" id="daily-upload-limit" class="form-input w-full px-4 py-3 rounded-lg" value="10">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Auto-approve Threshold</label>
+                                <select id="auto-approve-threshold" class="form-input w-full px-4 py-3 rounded-lg">
+                                    <option value="none">No Auto-approval</option>
+                                    <option value="common">Common Rarity Only</option>
+                                    <option value="common-uncommon">Common & Uncommon</option>
+                                    <option value="trusted">Trusted Users Only</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Duplicate Check</label>
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="duplicate-check" class="mr-2" checked>
+                                    <span class="text-gray-300">Enable duplicate character detection</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-effect p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold text-white mb-4">Notification Settings</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-300">Email on New Uploads</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
+                                </label>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-300">Discord Notifications</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
+                                </label>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-300">System Alerts</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Save Settings -->
+                <div class="mt-8 flex justify-end">
+                    <button id="save-settings-btn" class="btn-admin px-8 py-3 rounded-lg text-white font-semibold">
+                        Save Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- User Details Modal -->
+    <div id="user-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeUserModal()"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass-effect rounded-xl p-8 max-w-4xl w-full max-h-screen overflow-y-auto relative">
+                <button onclick="closeUserModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+                
+                <div id="user-modal-content">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Character Approval Modal -->
+    <div id="character-approval-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeCharacterApprovalModal()"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass-effect rounded-xl p-8 max-w-2xl w-full relative">
+                <button onclick="closeCharacterApprovalModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+                
+                <div id="character-approval-content">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="main.js"></script>
+</body>
+</html>

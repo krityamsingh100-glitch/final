@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Harem - WaifuBot Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-navy: #1a1a2e;
+            --primary-purple: #6b46c1;
+            --secondary-blue: #3b82f6;
+            --secondary-cyan: #06b6d4;
+            --accent-pink: #ec4899;
+            --accent-orange: #f97316;
+            --neutral-charcoal: #374151;
+            --neutral-light: #f3f4f6;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-navy) 0%, #2d1b69 100%);
+            min-height: 100vh;
+        }
+        
+        .orbitron { font-family: 'Orbitron', monospace; }
+        .jetbrains { font-family: 'JetBrains Mono', monospace; }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .character-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .character-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(236, 72, 153, 0.3);
+            border-color: rgba(236, 72, 153, 0.5);
+        }
+        
+        .character-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .character-card:hover::before {
+            left: 100%;
+        }
+        
+        .character-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            transition: all 0.3s ease;
+        }
+        
+        .character-card:hover .character-image {
+            transform: scale(1.1);
+        }
+        
+        .rarity-common { border-left: 4px solid #6b7280; }
+        .rarity-uncommon { border-left: 4px solid #10b981; }
+        .rarity-rare { border-left: 4px solid #3b82f6; }
+        .rarity-epic { border-left: 4px solid #8b5cf6; }
+        .rarity-legendary { border-left: 4px solid #f59e0b; }
+        
+        .filter-btn {
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .filter-btn.active {
+            background: linear-gradient(45deg, var(--accent-pink), var(--accent-orange));
+            border-color: var(--accent-pink);
+        }
+        
+        .filter-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .upload-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .upload-zone.dragover {
+            border-color: var(--accent-pink);
+            background: rgba(236, 72, 153, 0.1);
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(107, 70, 193, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .stats-card:hover {
+            background: linear-gradient(135deg, rgba(107, 70, 193, 0.2), rgba(59, 130, 246, 0.2));
+            transform: translateY(-2px);
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(5px);
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .form-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-pink);
+            box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1);
+            outline: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, var(--accent-pink), var(--accent-orange));
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(45deg, var(--accent-orange), var(--accent-pink));
+            transform: translateY(-1px);
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .masonry-grid {
+            column-count: 4;
+            column-gap: 1rem;
+        }
+        
+        @media (max-width: 1024px) {
+            .masonry-grid { column-count: 3; }
+        }
+        
+        @media (max-width: 768px) {
+            .masonry-grid { column-count: 2; }
+        }
+        
+        @media (max-width: 480px) {
+            .masonry-grid { column-count: 1; }
+        }
+        
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Header -->
+    <nav class="fixed top-0 w-full z-40 glass-effect">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">W</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-white orbitron">My Harem</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-300">Welcome, User</span>
+                    <button id="logout-btn" class="px-4 py-2 text-red-400 hover:text-red-300 transition-colors">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="pt-16 min-h-screen">
+        <!-- Hero Section -->
+        <section class="py-12 bg-gradient-to-r from-purple-900/50 to-blue-900/50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-8">
+                    <h1 class="text-4xl md:text-6xl font-black text-white orbitron mb-4">
+                        My Character Collection
+                    </h1>
+                    <p class="text-xl text-gray-300 max-w-3xl mx-auto">
+                        Manage your precious character collection, upload new characters, and track your harem progress
+                    </p>
+                </div>
+                
+                <!-- Collection Stats -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <div class="stats-card p-4 rounded-xl text-center">
+                        <div class="text-2xl font-bold text-blue-400 mb-1" id="total-characters">156</div>
+                        <div class="text-gray-300 text-sm">Total Characters</div>
+                    </div>
+                    <div class="stats-card p-4 rounded-xl text-center">
+                        <div class="text-2xl font-bold text-purple-400 mb-1" id="unique-characters">142</div>
+                        <div class="text-gray-300 text-sm">Unique Characters</div>
+                    </div>
+                    <div class="stats-card p-4 rounded-xl text-center">
+                        <div class="text-2xl font-bold text-pink-400 mb-1" id="legendary-count">8</div>
+                        <div class="text-gray-300 text-sm">Legendary</div>
+                    </div>
+                    <div class="stats-card p-4 rounded-xl text-center">
+                        <div class="text-2xl font-bold text-orange-400 mb-1" id="completion-rate">67%</div>
+                        <div class="text-gray-300 text-sm">Collection Progress</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Main Content -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Controls Section -->
+            <div class="glass-effect p-6 rounded-xl mb-8">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    <!-- Filters -->
+                    <div class="flex flex-wrap gap-3">
+                        <button class="filter-btn active px-4 py-2 rounded-lg text-white font-medium" data-filter="all">
+                            All Characters
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg text-white font-medium" data-filter="common">
+                            Common
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg text-white font-medium" data-filter="uncommon">
+                            Uncommon
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg text-white font-medium" data-filter="rare">
+                            Rare
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg text-white font-medium" data-filter="epic">
+                            Epic
+                        </button>
+                        <button class="filter-btn px-4 py-2 rounded-lg text-white font-medium" data-filter="legendary">
+                            Legendary
+                        </button>
+                    </div>
+                    
+                    <!-- Search and Upload -->
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="relative">
+                            <input type="text" id="character-search" class="form-input w-full sm:w-64 px-4 py-3 pl-10 rounded-lg" placeholder="Search characters...">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <button id="upload-character-btn" class="btn-primary px-6 py-3 rounded-lg text-white font-medium">
+                            Upload Character
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- View Toggle -->
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-300">View:</span>
+                    <div class="flex bg-gray-800 rounded-lg p-1">
+                        <button id="grid-view-btn" class="px-3 py-2 rounded text-white bg-pink-500">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                            </svg>
+                        </button>
+                        <button id="list-view-btn" class="px-3 py-2 rounded text-gray-400 hover:text-white">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="text-gray-300">
+                    <span id="showing-count">Showing 156 characters</span>
+                </div>
+            </div>
+            
+            <!-- Character Grid -->
+            <div id="characters-container" class="masonry-grid">
+                <!-- Characters will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Character Upload Modal -->
+    <div id="upload-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeUploadModal()"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass-effect rounded-xl p-8 max-w-md w-full relative">
+                <button onclick="closeUploadModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+                
+                <h2 class="text-2xl font-bold text-white mb-6 orbitron">Upload Character</h2>
+                
+                <form id="upload-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Character Name</label>
+                        <input type="text" id="upload-name" class="form-input w-full px-4 py-3 rounded-lg" placeholder="Enter character name" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Character Image</label>
+                        <div id="upload-zone" class="upload-zone p-8 rounded-lg text-center">
+                            <div class="text-4xl mb-4">📁</div>
+                            <p class="text-gray-300 mb-2">Drag and drop your image here</p>
+                            <p class="text-gray-400 text-sm">or click to select</p>
+                            <input type="file" id="upload-file" class="hidden" accept="image/*" required>
+                        </div>
+                        <div id="upload-preview" class="mt-4 hidden">
+                            <img id="preview-image" class="w-full h-48 object-cover rounded-lg" alt="Preview">
+                            <button type="button" id="remove-image" class="mt-2 text-red-400 hover:text-red-300 text-sm">Remove Image</button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Series/Origin</label>
+                        <input type="text" id="upload-series" class="form-input w-full px-4 py-3 rounded-lg" placeholder="Anime series or origin">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Rarity</label>
+                        <select id="upload-rarity" class="form-input w-full px-4 py-3 rounded-lg" required>
+                            <option value="">Select rarity</option>
+                            <option value="common">Common</option>
+                            <option value="uncommon">Uncommon</option>
+                            <option value="rare">Rare</option>
+                            <option value="epic">Epic</option>
+                            <option value="legendary">Legendary</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Tags (comma separated)</label>
+                        <input type="text" id="upload-tags" class="form-input w-full px-4 py-3 rounded-lg" placeholder="school girl, magic, fantasy">
+                    </div>
+                    
+                    <button type="submit" class="btn-primary w-full py-3 rounded-lg text-white font-semibold">
+                        Upload Character
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Character Details Modal -->
+    <div id="character-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeCharacterModal()"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass-effect rounded-xl p-8 max-w-2xl w-full relative">
+                <button onclick="closeCharacterModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+                
+                <div id="character-modal-content">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="main.js"></script>
+</body>
+</html>
